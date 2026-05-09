@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>지호의 한글 놀이 🌸</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', sans-serif;
+    background: linear-gradient(135deg, #ffe5f1 0%, #fff5d6 50%, #d6f5ff 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: #333;
+  }
+  .screen { display: none; padding: 16px; min-height: 100vh; }
+  .screen.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(1);} 50% { transform: scale(1.15);} 100% { transform: scale(1);} }
+  @keyframes wiggle { 0%,100% { transform: rotate(-3deg);} 50% { transform: rotate(3deg);} }
+
+  /* Welcome */
+  #welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 100vh; }
+  #welcome .stars { font-size: 2rem; animation: wiggle 1.5s infinite; }
+  #welcome h1 { font-size: 3rem; color: #ff6b9d; margin: 10px 0; }
+  #welcome .sub { font-size: 1.6rem; color: #5b8fcc; margin-bottom: 30px; }
+  #welcome .big-emoji { font-size: 5rem; margin: 20px 0; animation: pop 2s infinite; }
+  .start-btn {
+    font-size: 2rem; padding: 18px 50px; border-radius: 30px;
+    background: #ffcc4d; border: 5px solid #ff9933; cursor: pointer;
+    box-shadow: 0 6px 0 #cc7700;
+    font-family: inherit; font-weight: bold; color: #663300;
+  }
+  .start-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #cc7700; }
+
+  /* Menu */
+  .menu-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+    max-width: 640px; margin: 30px auto;
+  }
+  .menu-card {
+    background: white; padding: 28px 16px; border-radius: 25px;
+    text-align: center; cursor: pointer; border: 5px solid;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.08); transition: transform 0.1s;
+  }
+  .menu-card:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.08); }
+  .menu-card .icon { font-size: 3.5rem; margin-bottom: 10px; }
+  .menu-card .title { font-size: 1.4rem; font-weight: bold; }
+  .menu-card.c1 { border-color: #ff6b9d; }
+  .menu-card.c2 { border-color: #4dc4ff; }
+  .menu-card.c3 { border-color: #66cc66; }
+  .menu-card.c4 { border-color: #ffaa33; }
+
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: rgba(255,255,255,0.75); border-radius: 20px;
+    margin-bottom: 16px; max-width: 800px; margin-left: auto; margin-right: auto;
+  }
+  .header h2 { font-size: 1.4rem; color: #444; }
+  .back-btn {
+    font-size: 1.1rem; padding: 10px 18px; border-radius: 20px;
+    background: #fff; border: 3px solid #ff6b9d; cursor: pointer;
+    font-family: inherit; color: #ff6b9d; font-weight: bold;
+  }
+
+  .letter-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 12px; max-width: 800px; margin: 0 auto;
+  }
+  .letter-card {
+    background: white; padding: 12px; border-radius: 20px;
+    text-align: center; cursor: pointer; border: 4px solid #ddd;
+    aspect-ratio: 1; display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.06);
+  }
+  .letter-card .letter { font-size: 2.6rem; font-weight: bold; color: #333; line-height: 1; }
+  .letter-card .word { font-size: 0.85rem; color: #666; margin-top: 4px; }
+  .letter-card .emoji { font-size: 1.4rem; }
+  .letter-card.consonant { border-color: #ff9ec0; }
+  .letter-card.vowel { border-color: #80d4ff; }
+  .letter-card:active { transform: scale(0.95); }
+
+  .detail { text-align: center; padding: 20px 16px; max-width: 600px; margin: 0 auto; }
+  .detail .big-letter {
+    font-size: 11rem; color: #ff6b9d; line-height: 1; margin: 10px 0;
+    font-weight: bold; text-shadow: 4px 4px 0 #ffcce0;
+  }
+  .detail .example-emoji { font-size: 5rem; margin: 16px 0; animation: pop 1.5s; }
+  .detail .example-word { font-size: 2.4rem; color: #333; font-weight: bold; }
+  .detail .hint { font-size: 1.2rem; color: #777; margin-top: 16px; line-height: 1.5; }
+  .play-btn {
+    font-size: 1.6rem; padding: 14px 36px; border-radius: 30px;
+    background: #66cc66; border: 4px solid #339933; color: white;
+    cursor: pointer; margin-top: 16px;
+    font-family: inherit; font-weight: bold;
+    box-shadow: 0 5px 0 #267326;
+  }
+  .play-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #267326; }
+
+  /* Combine */
+  .combine-area { max-width: 720px; margin: 0 auto; }
+  .display {
+    background: white; border-radius: 30px; padding: 24px;
+    text-align: center; margin-bottom: 16px;
+    border: 5px solid #ffcc4d; min-height: 180px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .display .syllable {
+    font-size: 7rem; color: #ff6b9d; line-height: 1; font-weight: bold;
+    text-shadow: 3px 3px 0 #ffe0ec;
+  }
+  .display .placeholder { font-size: 1.4rem; color: #aaa; }
+  .selector {
+    background: rgba(255,255,255,0.8); border-radius: 20px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .selector h3 { margin-bottom: 10px; color: #555; font-size: 1.1rem; }
+  .selector-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick-btn {
+    font-size: 1.6rem; padding: 10px 14px; border-radius: 14px;
+    background: white; border: 3px solid #ddd; cursor: pointer;
+    min-width: 50px; font-family: inherit; font-weight: bold;
+  }
+  .pick-btn.selected { background: #ffcc4d; border-color: #ff9933; transform: scale(1.05); }
+  .pick-btn:active { transform: scale(0.95); }
+
+  /* Trace */
+  .trace-area { max-width: 520px; margin: 0 auto; text-align: center; }
+  .canvas-wrap {
+    position: relative; background: white; border-radius: 25px;
+    padding: 8px; border: 5px solid #80d4ff; margin: 0 auto;
+    aspect-ratio: 1; max-width: 480px;
+  }
+  #trace-canvas { width: 100%; height: 100%; touch-action: none; display: block; border-radius: 18px; }
+  .ghost-letter {
+    position: absolute; inset: 8px; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 18rem; color: rgba(0,0,0,0.08);
+    pointer-events: none; font-weight: bold; line-height: 1;
+  }
+  .clear-btn {
+    font-size: 1.2rem; padding: 12px 28px; border-radius: 20px;
+    background: #ff9d6b; border: 4px solid #cc6633; color: white;
+    cursor: pointer; margin-top: 14px;
+    font-family: inherit; font-weight: bold;
+    box-shadow: 0 4px 0 #993300;
+  }
+  .clear-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #993300; }
+
+  /* Vowel principle illustration */
+  .principle {
+    display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+    margin: 20px auto; max-width: 600px;
+  }
+  .principle .item {
+    background: white; padding: 16px 20px; border-radius: 20px;
+    border: 4px solid #80d4ff; text-align: center; min-width: 100px;
+  }
+  .principle .item .sym { font-size: 3rem; font-weight: bold; color: #ff6b9d; line-height: 1; }
+  .principle .item .label { font-size: 1rem; color: #666; margin-top: 6px; }
+
+  @media (max-width: 480px) {
+    #welcome h1 { font-size: 2.2rem; }
+    .menu-grid { grid-template-columns: 1fr; }
+    .detail .big-letter { font-size: 7rem; }
+    .display .syllable { font-size: 5rem; }
+    .ghost-letter { font-size: 11rem; }
+    .letter-grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+    .letter-card .letter { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="welcome" class="screen active">
+  <div class="stars">⭐ 🌸 ⭐</div>
+  <h1>지호야 안녕!</h1>
+  <div class="sub">한글이야 🌸</div>
+  <div class="big-emoji">🦄</div>
+  <button class="start-btn" onclick="goMenu()">놀러가기 ✨</button>
+</div>
+
+<div id="menu" class="screen">
+  <div class="header">
+    <h2>🌸 지호의 한글 놀이</h2>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-card c1" onclick="goConsonants()">
+      <div class="icon">🎵</div>
+      <div class="title">자음 배우기</div>
+    </div>
+    <div class="menu-card c2" onclick="goVowels()">
+      <div class="icon">🌈</div>
+      <div class="title">모음 배우기</div>
+    </div>
+    <div class="menu-card c3" onclick="goCombine()">
+      <div class="icon">🧩</div>
+      <div class="title">글자 만들기</div>
+    </div>
+    <div class="menu-card c4" onclick="goTrace()">
+      <div class="icon">✏️</div>
+      <div class="title">따라 그리기</div>
+    </div>
+  </div>
+</div>
+
+<div id="consonants" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goMenu()">← 뒤로</button>
+    <h2>🎵 자음</h2>
+    <div style="width:60px"></div>
+  </div>
+  <div class="detail" style="padding: 6px 16px 18px;">
+    <div class="hint">눌러서 들어봐! 자음은 입과 혀 모양으로 만들었어요 👄</div>
+  </div>
+  <div class="letter-grid" id="consonants-grid"></div>
+</div>
+
+<div id="consonant-detail" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goConsonants()">← 뒤로</button>
+    <h2>🎵 자음</h2>
+    <div style="width:60px"></div>
+  </div>
+  <div class="detail">
+    <div class="big-letter" id="cd-letter"></div>
+    <button class="play-btn" onclick="playCurrentConsonant()">🔊 다시 듣기</button>
+    <div class="example-emoji" id="cd-emoji"></div>
+    <div class="example-word" id="cd-word"></div>
+    <div class="hint" id="cd-hint"></div>
+  </div>
+</div>
+
+<div id="vowels" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goMenu()">← 뒤로</button>
+    <h2>🌈 모음</h2>
+    <div style="width:60px"></div>
+  </div>
+  <div class="detail" style="padding: 6px 16px 10px;">
+    <div class="hint">하늘 ㆍ, 땅 ㅡ, 사람 ㅣ 가 모여 모음이 돼요!</div>
+  </div>
+  <div class="principle">
+    <div class="item"><div class="sym">·</div><div class="label">하늘 ☀️</div></div>
+    <div class="item"><div class="sym">ㅡ</div><div class="label">땅 🌍</div></div>
+    <div class="item"><div class="sym">ㅣ</div><div class="label">사람 🧒</div></div>
+  </div>
+  <div class="letter-grid" id="vowels-grid"></div>
+</div>
+
+<div id="vowel-detail" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goVowels()">← 뒤로</button>
+    <h2>🌈 모음</h2>
+    <div style="width:60px"></div>
+  </div>
+  <div class="detail">
+    <div class="big-letter" id="vd-letter"></div>
+    <button class="play-btn" onclick="playCurrentVowel()">🔊 다시 듣기</button>
+    <div class="hint" id="vd-hint" style="font-size: 1.4rem; margin-top: 24px;"></div>
+  </div>
+</div>
+
+<div id="combine" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goMenu()">← 뒤로</button>
+    <h2>🧩 글자 만들기</h2>
+    <div style="width:60px"></div>
+  </div>
+  <div class="combine-area">
+    <div class="display">
+      <div id="syllable-display" class="placeholder">자음과 모음을 골라봐! 👇</div>
+    </div>
+    <div class="selector">
+      <h3>1. 자음 고르기</h3>
+      <div class="selector-row" id="combine-c-row"></div>
+    </div>
+    <div class="selector">
+      <h3>2. 모음 고르기</h3>
+      <div class="selector-row" id="combine-v-row"></div>
+    </div>
+  </div>
+</div>
+
+<div id="trace" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goMenu()">← 뒤로</button>
+    <h2>✏️ 따라 그리기</h2>
+    <div style="width:60px"></div>
+  </div>
+  <div class="trace-area">
+    <div class="selector">
+      <h3>글자 고르기</h3>
+      <div class="selector-row" id="trace-row"></div>
+    </div>
+    <div class="canvas-wrap">
+      <div class="ghost-letter" id="ghost-letter">지</div>
+      <canvas id="trace-canvas" width="500" height="500"></canvas>
+    </div>
+    <button class="clear-btn" onclick="clearCanvas()">🧹 지우기</button>
+  </div>
+</div>
+
+<script>
+const consonants = [
+  { l: 'ㄱ', name: '기역', word: '가방', emoji: '🎒', hint: '혀 뒤가 목을 막는 모양!' },
+  { l: 'ㄴ', name: '니은', word: '나무', emoji: '🌳', hint: '혀 끝이 위에 닿는 모양!' },
+  { l: 'ㄷ', name: '디귿', word: '도넛', emoji: '🍩', hint: 'ㄴ에 한 줄 더 그려요!' },
+  { l: 'ㄹ', name: '리을', word: '라면', emoji: '🍜', hint: '혀가 또르르 굴러가요!' },
+  { l: 'ㅁ', name: '미음', word: '물',   emoji: '💧', hint: '입 모양이에요 👄' },
+  { l: 'ㅂ', name: '비읍', word: '바나나', emoji: '🍌', hint: 'ㅁ에 뿌리가 났어요!' },
+  { l: 'ㅅ', name: '시옷', word: '사과', emoji: '🍎', hint: '이빨 모양이에요 🦷' },
+  { l: 'ㅇ', name: '이응', word: '우유', emoji: '🥛', hint: '동그란 목구멍 모양!' },
+  { l: 'ㅈ', name: '지읒', word: '자동차', emoji: '🚗', hint: 'ㅅ 위에 모자 썼어요!' },
+  { l: 'ㅊ', name: '치읓', word: '책',   emoji: '📖', hint: 'ㅈ 위에 깃털이 하나!' },
+  { l: 'ㅋ', name: '키읔', word: '코끼리', emoji: '🐘', hint: 'ㄱ에 한 줄 더 그려요!' },
+  { l: 'ㅌ', name: '티읕', word: '토끼', emoji: '🐰', hint: 'ㄷ에 한 줄 더 그려요!' },
+  { l: 'ㅍ', name: '피읖', word: '포도', emoji: '🍇', hint: '문처럼 생겼어요!' },
+  { l: 'ㅎ', name: '히읗', word: '호랑이', emoji: '🐯', hint: '모자 쓴 ㅇ이에요!' },
+];
+
+const vowels = [
+  { l: 'ㅏ', sound: '아', hint: '사람(ㅣ) 옆에 해(·)가 떴어요 ☀️' },
+  { l: 'ㅑ', sound: '야', hint: '해가 두 개! 짝꿍 ㅏ의 친구!' },
+  { l: 'ㅓ', sound: '어', hint: '사람(ㅣ) 앞에 해가 졌어요 🌅' },
+  { l: 'ㅕ', sound: '여', hint: '해가 두 개! 짝꿍 ㅓ의 친구!' },
+  { l: 'ㅗ', sound: '오', hint: '땅(ㅡ) 위에 해가 떴어요 ☀️' },
+  { l: 'ㅛ', sound: '요', hint: '해가 두 개! 짝꿍 ㅗ의 친구!' },
+  { l: 'ㅜ', sound: '우', hint: '땅(ㅡ) 아래에 해가 졌어요 🌙' },
+  { l: 'ㅠ', sound: '유', hint: '해가 두 개! 짝꿍 ㅜ의 친구!' },
+  { l: 'ㅡ', sound: '으', hint: '편평한 땅 모양이에요 🌍' },
+  { l: 'ㅣ', sound: '이', hint: '서있는 사람 모양이에요 🧒' },
+];
+
+let currentConsonant = null;
+let currentVowel = null;
+let combineC = null, combineV = null;
+let firstMenuVisit = true;
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR';
+  u.rate = 0.85;
+  u.pitch = 1.25;
+  speechSynthesis.speak(u);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function goMenu() {
+  showScreen('menu');
+  if (firstMenuVisit) {
+    speak('지호야 안녕! 한글이야! 오늘은 뭐 배울까?');
+    firstMenuVisit = false;
+  } else {
+    speak('뭐 배울까?');
+  }
+}
+function goConsonants() { showScreen('consonants'); speak('자음이야. 골라봐!'); }
+function goVowels()     { showScreen('vowels');     speak('모음이야. 골라봐!'); }
+function goCombine()    { showScreen('combine');    speak('글자를 만들어보자!'); }
+function goTrace()      { showScreen('trace');      speak('따라 그려볼까?'); }
+
+const cGrid = document.getElementById('consonants-grid');
+consonants.forEach(c => {
+  const card = document.createElement('div');
+  card.className = 'letter-card consonant';
+  card.innerHTML = `<div class="letter">${c.l}</div><div class="emoji">${c.emoji}</div><div class="word">${c.word}</div>`;
+  card.onclick = () => openConsonant(c);
+  cGrid.appendChild(card);
+});
+
+function openConsonant(c) {
+  currentConsonant = c;
+  document.getElementById('cd-letter').textContent = c.l;
+  document.getElementById('cd-emoji').textContent = c.emoji;
+  document.getElementById('cd-word').textContent = c.word;
+  document.getElementById('cd-hint').textContent = c.hint;
+  showScreen('consonant-detail');
+  setTimeout(() => speak(c.name + '. ' + c.word), 250);
+}
+function playCurrentConsonant() {
+  if (currentConsonant) speak(currentConsonant.name + '. ' + currentConsonant.word);
+}
+
+const vGrid = document.getElementById('vowels-grid');
+vowels.forEach(v => {
+  const card = document.createElement('div');
+  card.className = 'letter-card vowel';
+  card.innerHTML = `<div class="letter">${v.l}</div><div class="word">${v.sound}</div>`;
+  card.onclick = () => openVowel(v);
+  vGrid.appendChild(card);
+});
+
+function openVowel(v) {
+  currentVowel = v;
+  document.getElementById('vd-letter').textContent = v.l;
+  document.getElementById('vd-hint').textContent = v.hint;
+  showScreen('vowel-detail');
+  setTimeout(() => speak(v.sound), 250);
+}
+function playCurrentVowel() {
+  if (currentVowel) speak(currentVowel.sound);
+}
+
+const combineCRow = document.getElementById('combine-c-row');
+consonants.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'pick-btn';
+  b.textContent = c.l;
+  b.onclick = () => {
+    combineC = c;
+    document.querySelectorAll('#combine-c-row .pick-btn').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+    updateCombine();
+  };
+  combineCRow.appendChild(b);
+});
+const combineVRow = document.getElementById('combine-v-row');
+vowels.forEach(v => {
+  const b = document.createElement('button');
+  b.className = 'pick-btn';
+  b.textContent = v.l;
+  b.onclick = () => {
+    combineV = v;
+    document.querySelectorAll('#combine-v-row .pick-btn').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+    updateCombine();
+  };
+  combineVRow.appendChild(b);
+});
+
+function combineHangul(consonant, vowel) {
+  const cList = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const vList = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+  const ci = cList.indexOf(consonant);
+  const vi = vList.indexOf(vowel);
+  if (ci < 0 || vi < 0) return consonant + vowel;
+  return String.fromCharCode(0xAC00 + ci * 21 * 28 + vi * 28);
+}
+
+function updateCombine() {
+  const display = document.getElementById('syllable-display');
+  if (combineC && combineV) {
+    const s = combineHangul(combineC.l, combineV.l);
+    display.className = 'syllable';
+    display.textContent = s;
+    speak(s);
+  } else if (combineC) {
+    display.className = 'placeholder';
+    display.textContent = '이제 모음을 골라봐! 👇';
+  } else if (combineV) {
+    display.className = 'placeholder';
+    display.textContent = '이제 자음을 골라봐! 👆';
+  }
+}
+
+const traceRow = document.getElementById('trace-row');
+const traceLetters = ['지','호','가','나','다','라','마','바','사','아','자','차','카','타','파','하','엄','마','아','빠'];
+const uniqueTrace = [...new Set(traceLetters)];
+uniqueTrace.forEach((l, i) => {
+  const b = document.createElement('button');
+  b.className = 'pick-btn';
+  b.textContent = l;
+  if (i === 0) b.classList.add('selected');
+  b.onclick = () => {
+    document.getElementById('ghost-letter').textContent = l;
+    document.querySelectorAll('#trace-row .pick-btn').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+    clearCanvas();
+    speak(l);
+  };
+  traceRow.appendChild(b);
+});
+
+const canvas = document.getElementById('trace-canvas');
+const ctx = canvas.getContext('2d');
+let drawing = false;
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const t = e.touches ? e.touches[0] : e;
+  return { x: (t.clientX - rect.left) * scaleX, y: (t.clientY - rect.top) * scaleY };
+}
+function startDraw(e) {
+  e.preventDefault();
+  drawing = true;
+  const p = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineWidth = 22;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#ff6b9d';
+}
+function draw(e) {
+  if (!drawing) return;
+  e.preventDefault();
+  const p = getPos(e);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+}
+function endDraw() { drawing = false; }
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('mouseleave', endDraw);
+canvas.addEventListener('touchstart', startDraw, { passive: false });
+canvas.addEventListener('touchmove', draw, { passive: false });
+canvas.addEventListener('touchend', endDraw);
+
+function clearCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+window.addEventListener('load', () => {
+  if ('speechSynthesis' in window) {
+    speechSynthesis.getVoices();
+  }
+});
+</script>
+</body>
+</html>
